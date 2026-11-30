@@ -11,11 +11,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/maisem/tailmix/controlapi"
-	"github.com/maisem/tailmix/effectiveip"
-	tailmixprofile "github.com/maisem/tailmix/profile"
-	"github.com/maisem/tailmix/profilesocket"
-	"github.com/maisem/tailmix/state"
+	"github.com/nhubaotruong/tailmix/controlapi"
+	"github.com/nhubaotruong/tailmix/effectiveip"
+	tailmixprofile "github.com/nhubaotruong/tailmix/profile"
+	"github.com/nhubaotruong/tailmix/profilesocket"
+	"github.com/nhubaotruong/tailmix/state"
 )
 
 func retentionTestLease() state.EffectiveLease {

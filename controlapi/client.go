@@ -11,9 +11,9 @@ import (
 	"net/url"
 	"strconv"
 
-	"github.com/maisem/tailmix/profilesocket"
-	tailmixversion "github.com/maisem/tailmix/version"
-	"github.com/maisem/tailmix/wireguardcfg"
+	"github.com/nhubaotruong/tailmix/profilesocket"
+	tailmixversion "github.com/nhubaotruong/tailmix/version"
+	"github.com/nhubaotruong/tailmix/wireguardcfg"
 )
 
 type Client struct {

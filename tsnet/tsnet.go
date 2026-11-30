@@ -28,7 +28,7 @@
 //
 // # Usage
 //
-//	import "github.com/maisem/tailmix/tsnet"
+//	import "github.com/nhubaotruong/tailmix/tsnet"
 //
 //	s := &tsnet.Server{
 //		Hostname: "my-service",

@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/maisem/tailmix/controlapi"
+	"github.com/nhubaotruong/tailmix/controlapi"
 )
 
 // Node combines an available exit node with its optional selected state.

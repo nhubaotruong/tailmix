@@ -1,8 +1,8 @@
 class Tailmix < Formula
   desc "Connect one host to multiple Tailscale tailnets"
-  homepage "https://github.com/maisem/tailmix"
+  homepage "https://github.com/nhubaotruong/tailmix"
   license "BSD-3-Clause"
-  head "https://github.com/maisem/tailmix.git", branch: "main"
+  head "https://github.com/nhubaotruong/tailmix.git", branch: "main"
 
   depends_on "go" => :build
 

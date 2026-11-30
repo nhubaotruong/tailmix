@@ -10,12 +10,12 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/maisem/tailmix/controlapi"
-	"github.com/maisem/tailmix/effectiveip"
-	tailmixprofile "github.com/maisem/tailmix/profile"
-	"github.com/maisem/tailmix/state"
-	"github.com/maisem/tailmix/wireguardcfg"
-	"github.com/maisem/tailmix/wireguardfilter"
+	"github.com/nhubaotruong/tailmix/controlapi"
+	"github.com/nhubaotruong/tailmix/effectiveip"
+	tailmixprofile "github.com/nhubaotruong/tailmix/profile"
+	"github.com/nhubaotruong/tailmix/state"
+	"github.com/nhubaotruong/tailmix/wireguardcfg"
+	"github.com/nhubaotruong/tailmix/wireguardfilter"
 )
 
 func wireGuardApplyDegradedMessage(err error) string {

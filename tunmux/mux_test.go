@@ -11,8 +11,8 @@ import (
 	"time"
 
 	"github.com/gaissmai/bart"
-	"github.com/maisem/tailmix/effectiveip"
-	"github.com/maisem/tailmix/packetmap"
+	"github.com/nhubaotruong/tailmix/effectiveip"
+	"github.com/nhubaotruong/tailmix/packetmap"
 	"github.com/tailscale/wireguard-go/tun"
 	"tailscale.com/net/packet"
 )

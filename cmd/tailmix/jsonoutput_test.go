@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/maisem/tailmix/controlapi"
-	tailmixversion "github.com/maisem/tailmix/version"
+	"github.com/nhubaotruong/tailmix/controlapi"
+	tailmixversion "github.com/nhubaotruong/tailmix/version"
 )
 
 func runJSON(t *testing.T, client *fakeManagementClient, stdin string, args ...string) (int, string, string) {

@@ -5,8 +5,8 @@ import (
 	"net/netip"
 	"time"
 
-	"github.com/maisem/tailmix/warpcfg"
-	"github.com/maisem/tailmix/wireguardcfg"
+	"github.com/nhubaotruong/tailmix/warpcfg"
+	"github.com/nhubaotruong/tailmix/wireguardcfg"
 )
 
 // DaemonState describes whether tailmix is running profile data planes.

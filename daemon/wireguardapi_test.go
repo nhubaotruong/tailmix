@@ -9,11 +9,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/maisem/tailmix/hosttun"
-	tailmixprofile "github.com/maisem/tailmix/profile"
-	"github.com/maisem/tailmix/state"
-	"github.com/maisem/tailmix/tunmux"
-	"github.com/maisem/tailmix/wireguardcfg"
+	"github.com/nhubaotruong/tailmix/hosttun"
+	tailmixprofile "github.com/nhubaotruong/tailmix/profile"
+	"github.com/nhubaotruong/tailmix/state"
+	"github.com/nhubaotruong/tailmix/tunmux"
+	"github.com/nhubaotruong/tailmix/wireguardcfg"
 	"github.com/tailscale/wireguard-go/conn/bindtest"
 	"github.com/tailscale/wireguard-go/tun"
 )

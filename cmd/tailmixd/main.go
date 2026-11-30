@@ -11,7 +11,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/maisem/tailmix/daemon"
+	"github.com/nhubaotruong/tailmix/daemon"
 )
 
 func main() {

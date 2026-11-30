@@ -1,6 +1,6 @@
 [Unit]
 Description=Tailmix multi-tailnet networking daemon
-Documentation=https://github.com/maisem/tailmix
+Documentation=https://github.com/nhubaotruong/tailmix
 Wants=network-online.target
 After=network-online.target
 

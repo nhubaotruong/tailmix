@@ -9,7 +9,7 @@ import (
 
 	"golang.org/x/net/dns/dnsmessage"
 
-	"github.com/maisem/tailmix/tunmux"
+	"github.com/nhubaotruong/tailmix/tunmux"
 	"tailscale.com/ipn"
 	"tailscale.com/tailcfg"
 )

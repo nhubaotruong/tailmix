@@ -10,8 +10,8 @@ import (
 	"os"
 	"sync"
 
-	"github.com/maisem/tailmix/controlapi"
-	"github.com/maisem/tailmix/profilesocket"
+	"github.com/nhubaotruong/tailmix/controlapi"
+	"github.com/nhubaotruong/tailmix/profilesocket"
 	"github.com/tailscale/peercred"
 	"tailscale.com/safesocket"
 )

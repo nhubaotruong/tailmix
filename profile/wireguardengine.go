@@ -15,8 +15,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/maisem/tailmix/wireguardcfg"
-	"github.com/maisem/tailmix/wireguardfilter"
+	"github.com/nhubaotruong/tailmix/wireguardcfg"
+	"github.com/nhubaotruong/tailmix/wireguardfilter"
 	"github.com/tailscale/wireguard-go/conn"
 	"github.com/tailscale/wireguard-go/device"
 	"github.com/tailscale/wireguard-go/tun"

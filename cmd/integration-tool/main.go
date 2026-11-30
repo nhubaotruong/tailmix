@@ -7,7 +7,7 @@ import (
 	"io"
 	"os"
 
-	"github.com/maisem/tailmix/wireguardcfg"
+	"github.com/nhubaotruong/tailmix/wireguardcfg"
 )
 
 type statusError int

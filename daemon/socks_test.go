@@ -4,8 +4,8 @@ import (
 	"io"
 	"testing"
 
-	"github.com/maisem/tailmix/state"
-	"github.com/maisem/tailmix/tunmux"
+	"github.com/nhubaotruong/tailmix/state"
+	"github.com/nhubaotruong/tailmix/tunmux"
 	"github.com/tailscale/wireguard-go/tun"
 )
 

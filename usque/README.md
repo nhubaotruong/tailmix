@@ -19,7 +19,7 @@ under the accompanying MIT license.
 ## Behavioral differences
 
 The tree is no longer a standalone program. It is a library inside the tailmix
-module, at `github.com/maisem/tailmix/usque`.
+module, at `github.com/nhubaotruong/tailmix/usque`.
 
 - **No nested module, no CLI.** `go.mod`, `go.sum`, `main.go`, `cmd/`,
   `dns_android.go`, the Dockerfile, and the goreleaser configuration are gone,

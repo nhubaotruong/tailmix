@@ -7,10 +7,10 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/maisem/tailmix/controlapi"
-	tailmixprofile "github.com/maisem/tailmix/profile"
-	"github.com/maisem/tailmix/state"
-	"github.com/maisem/tailmix/warpcfg"
+	"github.com/nhubaotruong/tailmix/controlapi"
+	tailmixprofile "github.com/nhubaotruong/tailmix/profile"
+	"github.com/nhubaotruong/tailmix/state"
+	"github.com/nhubaotruong/tailmix/warpcfg"
 )
 
 type exitPreferenceEngine struct {

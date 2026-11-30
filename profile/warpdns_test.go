@@ -9,9 +9,9 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/maisem/tailmix/dns"
-	"github.com/maisem/tailmix/tunmux"
-	"github.com/maisem/tailmix/usque/api"
+	"github.com/nhubaotruong/tailmix/dns"
+	"github.com/nhubaotruong/tailmix/tunmux"
+	"github.com/nhubaotruong/tailmix/usque/api"
 	"github.com/tailscale/wireguard-go/tun"
 	"golang.org/x/net/dns/dnsmessage"
 	"tailscale.com/net/packet"

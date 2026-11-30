@@ -6,7 +6,7 @@
 package tsnet
 
 import (
-	tailmixnetns "github.com/maisem/tailmix/netns"
+	tailmixnetns "github.com/nhubaotruong/tailmix/netns"
 
 	"tailscale.com/net/netmon"
 	"tailscale.com/types/logger"

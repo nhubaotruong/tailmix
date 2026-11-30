@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/maisem/tailmix/wireguardcfg"
+	"github.com/nhubaotruong/tailmix/wireguardcfg"
 )
 
 const wireGuardSecretPrefix = "wireguard-secrets-"

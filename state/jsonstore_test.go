@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/maisem/tailmix/warpcfg"
-	"github.com/maisem/tailmix/wireguardcfg"
+	"github.com/nhubaotruong/tailmix/warpcfg"
+	"github.com/nhubaotruong/tailmix/wireguardcfg"
 )
 
 func TestStoreRoundTripPreservesEffectiveLeases(t *testing.T) {
