@@ -1,4 +1,4 @@
-package main
+package daemon
 
 import (
 	"context"
@@ -13,7 +13,7 @@ import (
 	tailmixupdate "github.com/maisem/tailmix/update"
 )
 
-type binaryUpdater interface {
+type BinaryUpdater interface {
 	Check(context.Context, string) (tailmixupdate.Release, bool, error)
 	Apply(context.Context, string) (tailmixupdate.Release, string, bool, error)
 	Rollback(string) error
@@ -22,7 +22,7 @@ type binaryUpdater interface {
 type updateRestart struct {
 	root      string
 	oldTarget string
-	updater   binaryUpdater
+	updater   BinaryUpdater
 }
 
 func (r *updateRestart) Error() string { return "restart into installed update" }
@@ -49,7 +49,7 @@ func defaultUpdateDelay(initial bool) time.Duration {
 	return 23*time.Hour + time.Duration(rand.Int64N(int64(2*time.Hour)))
 }
 
-func (s *supervisor) runUpdateLoop(ctx context.Context) {
+func (s *Supervisor) runUpdateLoop(ctx context.Context) {
 	initial := true
 	for {
 		if !s.updatesEnabled() {
@@ -88,19 +88,19 @@ func (s *supervisor) runUpdateLoop(ctx context.Context) {
 	}
 }
 
-func (s *supervisor) updatesEnabled() bool {
+func (s *Supervisor) updatesEnabled() bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.cfg.Updater != nil && !s.st.Updates.Disabled
 }
 
-func (s *supervisor) UpdateStatus(context.Context) (controlapi.UpdateStatus, error) {
+func (s *Supervisor) UpdateStatus(context.Context) (controlapi.UpdateStatus, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.updateStatusLocked(), nil
 }
 
-func (s *supervisor) SetUpdatesEnabled(_ context.Context, enabled bool) (controlapi.UpdateStatus, error) {
+func (s *Supervisor) SetUpdatesEnabled(_ context.Context, enabled bool) (controlapi.UpdateStatus, error) {
 	if s.cfg.Updater == nil {
 		return controlapi.UpdateStatus{}, controlapi.NewError("unsupported", "this installation does not support automatic updates")
 	}
@@ -124,7 +124,7 @@ func (s *supervisor) SetUpdatesEnabled(_ context.Context, enabled bool) (control
 	return status, nil
 }
 
-func (s *supervisor) CheckForUpdate(ctx context.Context) (controlapi.UpdateStatus, error) {
+func (s *Supervisor) CheckForUpdate(ctx context.Context) (controlapi.UpdateStatus, error) {
 	if s.cfg.Updater == nil {
 		return controlapi.UpdateStatus{}, controlapi.NewError("unsupported", "this installation does not support automatic updates")
 	}
@@ -154,11 +154,11 @@ func (s *supervisor) CheckForUpdate(ctx context.Context) (controlapi.UpdateStatu
 	return status, err
 }
 
-func (s *supervisor) ApplyUpdate(ctx context.Context) (controlapi.UpdateStatus, error) {
+func (s *Supervisor) ApplyUpdate(ctx context.Context) (controlapi.UpdateStatus, error) {
 	return s.applyUpdate(ctx)
 }
 
-func (s *supervisor) applyUpdate(ctx context.Context) (controlapi.UpdateStatus, error) {
+func (s *Supervisor) applyUpdate(ctx context.Context) (controlapi.UpdateStatus, error) {
 	if s.cfg.Updater == nil {
 		return controlapi.UpdateStatus{}, controlapi.NewError("unsupported", "this installation does not support automatic updates")
 	}
@@ -199,13 +199,13 @@ func (s *supervisor) applyUpdate(ctx context.Context) (controlapi.UpdateStatus, 
 	return status, nil
 }
 
-func (s *supervisor) restartingUpdateStatus() (controlapi.UpdateStatus, bool) {
+func (s *Supervisor) restartingUpdateStatus() (controlapi.UpdateStatus, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.updateStatusLocked(), s.st.Updates.State == "restarting"
 }
 
-func (s *supervisor) setUpdateActivity(activity, available, lastError string, checked bool) error {
+func (s *Supervisor) setUpdateActivity(activity, available, lastError string, checked bool) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.st.Updates.State = activity
@@ -220,7 +220,7 @@ func (s *supervisor) setUpdateActivity(activity, available, lastError string, ch
 	return nil
 }
 
-func (s *supervisor) updateStatusLocked() controlapi.UpdateStatus {
+func (s *Supervisor) updateStatusLocked() controlapi.UpdateStatus {
 	stateName := s.st.Updates.State
 	if stateName == "" {
 		stateName = "idle"
@@ -238,4 +238,4 @@ func (s *supervisor) updateStatusLocked() controlapi.UpdateStatus {
 	}
 }
 
-var _ controlapi.UpdateBackend = (*supervisor)(nil)
+var _ controlapi.UpdateBackend = (*Supervisor)(nil)

@@ -1,4 +1,4 @@
-package main
+package daemon
 
 import (
 	"context"
@@ -13,7 +13,7 @@ import (
 	"tailscale.com/util/dnsname"
 )
 
-func (s *supervisor) Status(_ context.Context) (controlapi.Status, error) {
+func (s *Supervisor) Status(_ context.Context) (controlapi.Status, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -48,7 +48,7 @@ func (s *supervisor) Status(_ context.Context) (controlapi.Status, error) {
 	}, nil
 }
 
-func (s *supervisor) IPRoutes(_ context.Context, available bool) (controlapi.IPRoutes, error) {
+func (s *Supervisor) IPRoutes(_ context.Context, available bool) (controlapi.IPRoutes, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.ipPolicy = routingpolicy.BuildIP(s.st, s.statusesLocked())
@@ -62,7 +62,7 @@ func (s *supervisor) IPRoutes(_ context.Context, available bool) (controlapi.IPR
 	return result, nil
 }
 
-func (s *supervisor) PatchIPRoutes(_ context.Context, request controlapi.PatchIPRoutesRequest) (controlapi.IPRoutes, error) {
+func (s *Supervisor) PatchIPRoutes(_ context.Context, request controlapi.PatchIPRoutesRequest) (controlapi.IPRoutes, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	next := cloneState(s.st)
@@ -75,7 +75,7 @@ func (s *supervisor) PatchIPRoutes(_ context.Context, request controlapi.PatchIP
 	return s.ipPolicy.Resource, nil
 }
 
-func (s *supervisor) ReplaceIPRoutes(_ context.Context, request controlapi.ReplaceIPRoutesRequest) (controlapi.IPRoutes, error) {
+func (s *Supervisor) ReplaceIPRoutes(_ context.Context, request controlapi.ReplaceIPRoutesRequest) (controlapi.IPRoutes, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	next := cloneState(s.st)
@@ -96,7 +96,7 @@ func (s *supervisor) ReplaceIPRoutes(_ context.Context, request controlapi.Repla
 	return s.ipPolicy.Resource, nil
 }
 
-func (s *supervisor) ClearIPRoutes(_ context.Context) (controlapi.IPRoutes, error) {
+func (s *Supervisor) ClearIPRoutes(_ context.Context) (controlapi.IPRoutes, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	next := cloneState(s.st)
@@ -110,7 +110,7 @@ func (s *supervisor) ClearIPRoutes(_ context.Context) (controlapi.IPRoutes, erro
 	return s.ipPolicy.Resource, nil
 }
 
-func (s *supervisor) applyIPPatchLocked(next *state.State, request controlapi.PatchIPRoutesRequest) error {
+func (s *Supervisor) applyIPPatchLocked(next *state.State, request controlapi.PatchIPRoutesRequest) error {
 	for name, accept := range request.AcceptAll {
 		configured, err := profileByName(next, name)
 		if err != nil {
@@ -200,13 +200,13 @@ func ipBindingIndex(bindings []state.IPRouteBinding, prefix netip.Prefix) int {
 	return -1
 }
 
-func (s *supervisor) ExitNodes(_ context.Context) (controlapi.ExitNodes, error) {
+func (s *Supervisor) ExitNodes(_ context.Context) (controlapi.ExitNodes, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.exitNodesLocked(s.statusesLocked()), nil
 }
 
-func (s *supervisor) SetExitNode(_ context.Context, request controlapi.SetExitNodeRequest) (controlapi.ExitNodes, error) {
+func (s *Supervisor) SetExitNode(_ context.Context, request controlapi.SetExitNodeRequest) (controlapi.ExitNodes, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	next := cloneState(s.st)
@@ -258,7 +258,7 @@ func (s *supervisor) SetExitNode(_ context.Context, request controlapi.SetExitNo
 	return s.exitNodesLocked(s.statusesLocked()), nil
 }
 
-func (s *supervisor) ClearExitNode(_ context.Context) (controlapi.ExitNodes, error) {
+func (s *Supervisor) ClearExitNode(_ context.Context) (controlapi.ExitNodes, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.st.ExitNode == nil {
@@ -272,7 +272,7 @@ func (s *supervisor) ClearExitNode(_ context.Context) (controlapi.ExitNodes, err
 	return s.exitNodesLocked(s.statusesLocked()), nil
 }
 
-func (s *supervisor) exitNodesLocked(statuses []tailmixprofile.Status) controlapi.ExitNodes {
+func (s *Supervisor) exitNodesLocked(statuses []tailmixprofile.Status) controlapi.ExitNodes {
 	result := controlapi.ExitNodes{ReconcileError: s.reconcileErr}
 	for _, status := range statuses {
 		profileName := profileNameByID(s.st, status.ProfileID)
@@ -441,7 +441,7 @@ func preferredPeerIP(ips []netip.Addr) netip.Addr {
 	return first
 }
 
-func (s *supervisor) DNSRoutes(_ context.Context, available bool) (controlapi.DNSRoutes, error) {
+func (s *Supervisor) DNSRoutes(_ context.Context, available bool) (controlapi.DNSRoutes, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.dnsPolicy = routingpolicy.BuildDNS(s.st, s.statusesLocked())
@@ -456,7 +456,7 @@ func (s *supervisor) DNSRoutes(_ context.Context, available bool) (controlapi.DN
 	return result, nil
 }
 
-func (s *supervisor) PatchDNSRoutes(_ context.Context, request controlapi.PatchDNSRoutesRequest) (controlapi.DNSRoutes, error) {
+func (s *Supervisor) PatchDNSRoutes(_ context.Context, request controlapi.PatchDNSRoutesRequest) (controlapi.DNSRoutes, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	next := cloneState(s.st)
@@ -469,7 +469,7 @@ func (s *supervisor) PatchDNSRoutes(_ context.Context, request controlapi.PatchD
 	return s.dnsPolicy.Resource, nil
 }
 
-func (s *supervisor) ReplaceDNSRoutes(_ context.Context, request controlapi.ReplaceDNSRoutesRequest) (controlapi.DNSRoutes, error) {
+func (s *Supervisor) ReplaceDNSRoutes(_ context.Context, request controlapi.ReplaceDNSRoutesRequest) (controlapi.DNSRoutes, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	next := cloneState(s.st)
@@ -490,7 +490,7 @@ func (s *supervisor) ReplaceDNSRoutes(_ context.Context, request controlapi.Repl
 	return s.dnsPolicy.Resource, nil
 }
 
-func (s *supervisor) ClearDNSRoutes(_ context.Context) (controlapi.DNSRoutes, error) {
+func (s *Supervisor) ClearDNSRoutes(_ context.Context) (controlapi.DNSRoutes, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	next := cloneState(s.st)
@@ -504,7 +504,7 @@ func (s *supervisor) ClearDNSRoutes(_ context.Context) (controlapi.DNSRoutes, er
 	return s.dnsPolicy.Resource, nil
 }
 
-func (s *supervisor) applyDNSPatchLocked(next *state.State, request controlapi.PatchDNSRoutesRequest) error {
+func (s *Supervisor) applyDNSPatchLocked(next *state.State, request controlapi.PatchDNSRoutesRequest) error {
 	for name, accept := range request.AcceptAll {
 		configured, err := profileByName(next, name)
 		if err != nil {
@@ -595,7 +595,7 @@ func dnsBindingIndex(bindings []state.DNSRouteBinding, domain string) int {
 	return -1
 }
 
-func (s *supervisor) SearchDomains(_ context.Context) (controlapi.SearchDomains, error) {
+func (s *Supervisor) SearchDomains(_ context.Context) (controlapi.SearchDomains, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.dnsPolicy = routingpolicy.BuildDNS(s.st, s.statusesLocked())
@@ -604,7 +604,7 @@ func (s *supervisor) SearchDomains(_ context.Context) (controlapi.SearchDomains,
 	return result, nil
 }
 
-func (s *supervisor) PatchSearchDomains(_ context.Context, request controlapi.PatchSearchDomainsRequest) (controlapi.SearchDomains, error) {
+func (s *Supervisor) PatchSearchDomains(_ context.Context, request controlapi.PatchSearchDomainsRequest) (controlapi.SearchDomains, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	next := cloneState(s.st)
@@ -641,7 +641,7 @@ func (s *supervisor) PatchSearchDomains(_ context.Context, request controlapi.Pa
 	return s.dnsPolicy.Search, nil
 }
 
-func (s *supervisor) ReplaceSearchDomains(_ context.Context, request controlapi.ReplaceSearchDomainsRequest) (controlapi.SearchDomains, error) {
+func (s *Supervisor) ReplaceSearchDomains(_ context.Context, request controlapi.ReplaceSearchDomainsRequest) (controlapi.SearchDomains, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	next := cloneState(s.st)
@@ -663,7 +663,7 @@ func (s *supervisor) ReplaceSearchDomains(_ context.Context, request controlapi.
 	return s.dnsPolicy.Search, nil
 }
 
-func (s *supervisor) ClearSearchDomains(_ context.Context) (controlapi.SearchDomains, error) {
+func (s *Supervisor) ClearSearchDomains(_ context.Context) (controlapi.SearchDomains, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	next := cloneState(s.st)
@@ -674,7 +674,7 @@ func (s *supervisor) ClearSearchDomains(_ context.Context) (controlapi.SearchDom
 	return s.dnsPolicy.Search, nil
 }
 
-func (s *supervisor) commitPolicyLocked(next state.State) error {
+func (s *Supervisor) commitPolicyLocked(next state.State) error {
 	state.Normalize(&next)
 	if err := s.store.Save(next); err != nil {
 		return err

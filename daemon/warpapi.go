@@ -1,4 +1,4 @@
-package main
+package daemon
 
 import (
 	"context"
@@ -26,7 +26,7 @@ var warpEnroll = enrollWarpDevice
 // ApplyWarp registers or imports a WARP profile, writes its owner-only
 // credentials, saves the desired state, and starts the profile. The platform
 // check runs before any file or state write.
-func (s *supervisor) ApplyWarp(_ context.Context, request controlapi.ApplyWarpRequest) (controlapi.WarpProfile, error) {
+func (s *Supervisor) ApplyWarp(_ context.Context, request controlapi.ApplyWarpRequest) (controlapi.WarpProfile, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if err := s.requireDaemonUpLocked(); err != nil {

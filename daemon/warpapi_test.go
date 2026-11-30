@@ -1,4 +1,4 @@
-package main
+package daemon
 
 import (
 	"context"
@@ -47,7 +47,7 @@ func warpApplyExistingProfile(t *testing.T, dir string, disabled bool) state.Sta
 	return st
 }
 
-func newWarpApplySupervisor(t *testing.T, disabled bool) (*supervisor, state.State) {
+func newWarpApplySupervisor(t *testing.T, disabled bool) (*Supervisor, state.State) {
 	t.Helper()
 	s := newLifecycleTestSupervisor(t, warpApplyTestState())
 	st := warpApplyExistingProfile(t, s.cfg.SocketDir, disabled)

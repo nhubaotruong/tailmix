@@ -1,4 +1,4 @@
-package main
+package daemon
 
 import (
 	"slices"
@@ -10,7 +10,7 @@ import (
 
 // Reclamation happens only during an existing reconciliation. The tracker keeps
 // process-local monotonic timestamps, so restarting grants a fresh grace period.
-func (s *supervisor) refreshLeasesLocked(statuses []tailmixprofile.Status, now time.Time) error {
+func (s *Supervisor) refreshLeasesLocked(statuses []tailmixprofile.Status, now time.Time) error {
 	present := make(map[effectiveip.NodeKey]bool)
 	observable := make(map[string]bool)
 	for _, status := range statuses {

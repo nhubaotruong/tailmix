@@ -1,4 +1,4 @@
-package main
+package daemon
 
 import (
 	"context"
@@ -44,7 +44,7 @@ func TestUpdateControlPersistsDefaultOnPolicyAndAppliesPair(t *testing.T) {
 		t.Fatal(err)
 	}
 	updater := &fakeBinaryUpdater{release: tailmixupdate.Release{Version: "v1.1.0"}, newer: true}
-	s := newSupervisor(store, state.State{}, nil, daemonConfig{
+	s := NewSupervisor(store, state.State{}, nil, Config{
 		Updater:    updater,
 		Version:    "v1.0.0",
 		UpdateRoot: t.TempDir(),
@@ -87,7 +87,7 @@ func TestApplyUpdateRecordsFailureWithoutRestart(t *testing.T) {
 		t.Fatal(err)
 	}
 	wantErr := errors.New("download failed")
-	s := newSupervisor(store, state.State{}, nil, daemonConfig{
+	s := NewSupervisor(store, state.State{}, nil, Config{
 		Updater: &fakeBinaryUpdater{applyError: wantErr}, Version: "v1.0.0",
 	})
 	s.ctx = context.Background()
@@ -129,7 +129,7 @@ func TestUpdateLoopAutomaticallyAppliesWhenEnabled(t *testing.T) {
 		t.Fatal(err)
 	}
 	updater := &fakeBinaryUpdater{release: tailmixupdate.Release{Version: "v1.1.0"}, newer: true}
-	s := newSupervisor(store, state.State{}, nil, daemonConfig{
+	s := NewSupervisor(store, state.State{}, nil, Config{
 		Updater: updater, Version: "v1.0.0", UpdateRoot: t.TempDir(),
 		UpdateDelay: func(bool) time.Duration { return time.Millisecond },
 	})
@@ -164,7 +164,7 @@ func TestUpdateLoopWaitsWhileDisabled(t *testing.T) {
 	updater := &fakeBinaryUpdater{
 		release: tailmixupdate.Release{Version: "v1.1.0"}, newer: true, applied: applied,
 	}
-	s := newSupervisor(store, st, nil, daemonConfig{
+	s := NewSupervisor(store, st, nil, Config{
 		Updater: updater, Version: "v1.0.0", UpdateRoot: t.TempDir(),
 		UpdateDelay: func(bool) time.Duration { return time.Millisecond },
 	})

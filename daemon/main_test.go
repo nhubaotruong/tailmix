@@ -1,4 +1,4 @@
-package main
+package daemon
 
 import (
 	"bytes"
@@ -21,7 +21,7 @@ import (
 
 func TestVersion(t *testing.T) {
 	var stdout, stderr bytes.Buffer
-	if err := run(context.Background(), []string{"--version"}, &stdout, &stderr); err != nil {
+	if err := run(context.Background(), []string{"--version"}, &stdout, &stderr, Options{}); err != nil {
 		t.Fatal(err)
 	}
 	want := tailmixversion.GetMeta().Format("tailmixd") + "\n"
