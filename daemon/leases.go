@@ -4,8 +4,8 @@ import (
 	"slices"
 	"time"
 
-	"github.com/maisem/tailmix/effectiveip"
-	tailmixprofile "github.com/maisem/tailmix/profile"
+	"github.com/nhubaotruong/tailmix/effectiveip"
+	tailmixprofile "github.com/nhubaotruong/tailmix/profile"
 )
 
 // Reclamation happens only during an existing reconciliation. The tracker keeps

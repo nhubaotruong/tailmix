@@ -4,8 +4,8 @@ import (
 	"net/netip"
 	"testing"
 
-	"github.com/maisem/tailmix/profile"
-	"github.com/maisem/tailmix/state"
+	"github.com/nhubaotruong/tailmix/profile"
+	"github.com/nhubaotruong/tailmix/state"
 	"tailscale.com/types/dnstype"
 )
 

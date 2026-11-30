@@ -9,8 +9,8 @@ import (
 	"os"
 	"sync"
 
-	tailmixprofile "github.com/maisem/tailmix/profile"
-	"github.com/maisem/tailmix/profilesocket"
+	tailmixprofile "github.com/nhubaotruong/tailmix/profile"
+	"github.com/nhubaotruong/tailmix/profilesocket"
 	"tailscale.com/ipn/ipnserver"
 	"tailscale.com/safesocket"
 	"tailscale.com/types/logid"

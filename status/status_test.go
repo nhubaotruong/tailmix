@@ -4,8 +4,8 @@ import (
 	"net/netip"
 	"testing"
 
-	"github.com/maisem/tailmix/effectiveip"
-	"github.com/maisem/tailmix/profile"
+	"github.com/nhubaotruong/tailmix/effectiveip"
+	"github.com/nhubaotruong/tailmix/profile"
 )
 
 func TestProjectShowsCanonicalAndEffectiveIPs(t *testing.T) {

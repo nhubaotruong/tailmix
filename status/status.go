@@ -3,8 +3,8 @@ package status
 import (
 	"net/netip"
 
-	"github.com/maisem/tailmix/effectiveip"
-	"github.com/maisem/tailmix/profile"
+	"github.com/nhubaotruong/tailmix/effectiveip"
+	"github.com/nhubaotruong/tailmix/profile"
 )
 
 type Status struct {

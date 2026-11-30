@@ -10,8 +10,8 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/maisem/tailmix/tunmux"
-	"github.com/maisem/tailmix/wireguardcfg"
+	"github.com/nhubaotruong/tailmix/tunmux"
+	"github.com/nhubaotruong/tailmix/wireguardcfg"
 	"github.com/tailscale/wireguard-go/conn/bindtest"
 	"github.com/tailscale/wireguard-go/tun/tuntest"
 	"tailscale.com/net/packet"

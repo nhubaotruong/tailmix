@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/maisem/tailmix/effectiveip"
+	"github.com/nhubaotruong/tailmix/effectiveip"
 )
 
 type recordingDialer struct {

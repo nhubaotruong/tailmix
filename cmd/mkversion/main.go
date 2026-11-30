@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/maisem/tailmix/version/mkversion"
+	"github.com/nhubaotruong/tailmix/version/mkversion"
 )
 
 func main() {
@@ -13,7 +13,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	fmt.Printf("-X github.com/maisem/tailmix/version.shortStamp=%s ", info.Short)
-	fmt.Printf("-X github.com/maisem/tailmix/version.longStamp=%s ", info.Long)
-	fmt.Printf("-X github.com/maisem/tailmix/version.gitCommitStamp=%s\n", info.GitHash)
+	fmt.Printf("-X github.com/nhubaotruong/tailmix/version.shortStamp=%s ", info.Short)
+	fmt.Printf("-X github.com/nhubaotruong/tailmix/version.longStamp=%s ", info.Long)
+	fmt.Printf("-X github.com/nhubaotruong/tailmix/version.gitCommitStamp=%s\n", info.GitHash)
 }

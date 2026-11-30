@@ -24,7 +24,7 @@ import (
 	"golang.org/x/mod/semver"
 )
 
-const defaultAPIURL = "https://api.github.com/repos/maisem/tailmix/releases/latest"
+const defaultAPIURL = "https://api.github.com/repos/nhubaotruong/tailmix/releases/latest"
 
 type HTTPDoer interface {
 	Do(*http.Request) (*http.Response, error)

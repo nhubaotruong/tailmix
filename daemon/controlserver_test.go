@@ -8,7 +8,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/maisem/tailmix/controlapi"
+	"github.com/nhubaotruong/tailmix/controlapi"
 	"tailscale.com/safesocket"
 )
 

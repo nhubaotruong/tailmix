@@ -1,4 +1,4 @@
-module github.com/maisem/tailmix
+module github.com/nhubaotruong/tailmix
 
 go 1.27.4
 

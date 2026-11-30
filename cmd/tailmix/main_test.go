@@ -14,10 +14,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/maisem/tailmix/controlapi"
-	"github.com/maisem/tailmix/profilesocket"
-	tailmixversion "github.com/maisem/tailmix/version"
-	"github.com/maisem/tailmix/wireguardcfg"
+	"github.com/nhubaotruong/tailmix/controlapi"
+	"github.com/nhubaotruong/tailmix/profilesocket"
+	tailmixversion "github.com/nhubaotruong/tailmix/version"
+	"github.com/nhubaotruong/tailmix/wireguardcfg"
 )
 
 type fakeManagementClient struct {

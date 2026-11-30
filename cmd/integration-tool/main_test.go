@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/maisem/tailmix/wireguardcfg"
+	"github.com/nhubaotruong/tailmix/wireguardcfg"
 )
 
 func TestKeygen(t *testing.T) {

@@ -20,9 +20,9 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/maisem/tailmix/tunmux"
-	"github.com/maisem/tailmix/usque/api"
-	"github.com/maisem/tailmix/warpcfg"
+	"github.com/nhubaotruong/tailmix/tunmux"
+	"github.com/nhubaotruong/tailmix/usque/api"
+	"github.com/nhubaotruong/tailmix/warpcfg"
 )
 
 func testWarpConfig(t *testing.T) (warpcfg.Config, warpcfg.Secrets) {

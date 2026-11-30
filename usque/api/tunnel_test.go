@@ -14,7 +14,7 @@ import (
 	"time"
 
 	"github.com/Diniboy1123/connect-ip-go"
-	"github.com/maisem/tailmix/tunmux"
+	"github.com/nhubaotruong/tailmix/tunmux"
 )
 
 // testEndpointIP is from the documentation range. No test lets it reach a log.

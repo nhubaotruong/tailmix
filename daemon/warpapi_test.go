@@ -15,10 +15,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/maisem/tailmix/controlapi"
-	"github.com/maisem/tailmix/state"
-	"github.com/maisem/tailmix/tunmux"
-	"github.com/maisem/tailmix/warpcfg"
+	"github.com/nhubaotruong/tailmix/controlapi"
+	"github.com/nhubaotruong/tailmix/state"
+	"github.com/nhubaotruong/tailmix/tunmux"
+	"github.com/nhubaotruong/tailmix/warpcfg"
 )
 
 func stubWarpEnroll(t *testing.T, fn func(deviceName, teamToken string) (warpcfg.Config, warpcfg.Secrets, error)) {

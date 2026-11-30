@@ -5,9 +5,9 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/maisem/tailmix/controlapi"
-	"github.com/maisem/tailmix/profile"
-	"github.com/maisem/tailmix/state"
+	"github.com/nhubaotruong/tailmix/controlapi"
+	"github.com/nhubaotruong/tailmix/profile"
+	"github.com/nhubaotruong/tailmix/state"
 	"tailscale.com/net/tsaddr"
 	"tailscale.com/types/dnstype"
 	"tailscale.com/util/dnsname"

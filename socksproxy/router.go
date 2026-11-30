@@ -9,7 +9,7 @@ import (
 	"sync/atomic"
 
 	"github.com/gaissmai/bart"
-	"github.com/maisem/tailmix/effectiveip"
+	"github.com/nhubaotruong/tailmix/effectiveip"
 	"tailscale.com/util/dnsname"
 )
 

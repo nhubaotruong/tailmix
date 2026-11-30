@@ -36,7 +36,7 @@ check_target() {
 	log="$tmp/check-$goos-$goarch.log"
 	if env GOOS="$goos" GOARCH="$goarch" CGO_ENABLED="$cgo_enabled" "$go_licenses" check \
 		./cmd/tailmix ./cmd/tailmixd \
-		--ignore github.com/maisem/tailmix \
+		--ignore github.com/nhubaotruong/tailmix \
 		--ignore github.com/golang/freetype 2>"$log"; then
 		return
 	fi
@@ -52,7 +52,7 @@ report_target() {
 	log="$tmp/report-$goos-$goarch.log"
 	if env GOOS="$goos" GOARCH="$goarch" CGO_ENABLED="$cgo_enabled" "$go_licenses" report \
 		./cmd/tailmix ./cmd/tailmixd \
-		--ignore github.com/maisem/tailmix \
+		--ignore github.com/nhubaotruong/tailmix \
 		--template "$root/licenses/report.tmpl" >"$destination" 2>"$log"; then
 		return
 	fi

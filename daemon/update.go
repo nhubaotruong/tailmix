@@ -9,8 +9,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/maisem/tailmix/controlapi"
-	tailmixupdate "github.com/maisem/tailmix/update"
+	"github.com/nhubaotruong/tailmix/controlapi"
+	tailmixupdate "github.com/nhubaotruong/tailmix/update"
 )
 
 type BinaryUpdater interface {

@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/maisem/tailmix/controlapi"
+	"github.com/nhubaotruong/tailmix/controlapi"
 )
 
 func TestWarpRegisterRefusesWithoutTermsConsent(t *testing.T) {

@@ -15,7 +15,7 @@ import (
 	"time"
 
 	connectip "github.com/Diniboy1123/connect-ip-go"
-	"github.com/maisem/tailmix/usque/internal"
+	"github.com/nhubaotruong/tailmix/usque/internal"
 	"github.com/tailscale/wireguard-go/tun"
 )
 

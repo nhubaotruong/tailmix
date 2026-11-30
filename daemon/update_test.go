@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/maisem/tailmix/state"
-	tailmixupdate "github.com/maisem/tailmix/update"
+	"github.com/nhubaotruong/tailmix/state"
+	tailmixupdate "github.com/nhubaotruong/tailmix/update"
 )
 
 type fakeBinaryUpdater struct {

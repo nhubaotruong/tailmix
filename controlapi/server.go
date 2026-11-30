@@ -9,8 +9,8 @@ import (
 	"net/url"
 	"strconv"
 
-	tailmixversion "github.com/maisem/tailmix/version"
-	"github.com/maisem/tailmix/wireguardcfg"
+	tailmixversion "github.com/nhubaotruong/tailmix/version"
+	"github.com/nhubaotruong/tailmix/wireguardcfg"
 )
 
 type Backend interface {
