@@ -7,10 +7,12 @@ package hosttun
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"sync"
 
 	"github.com/tailscale/wireguard-go/tun"
+	"golang.org/x/sys/unix"
 	"tailscale.com/types/logger"
 )
 
@@ -41,7 +43,36 @@ func NewAndroidHost(fd int, name string, logf logger.Logf, apply AndroidConfigur
 		file.Close()
 		return nil, err
 	}
-	return &androidHost{dev: dev, name: name, logf: logf, apply: apply}, nil
+	return &androidHost{dev: dev, fd: fd, name: name, logf: logf, apply: apply}, nil
+}
+
+// SetDescriptor installs the descriptor of a freshly established VpnService
+// interface in place of the one this host was created with. VpnService only
+// accepts addresses and routes before establish, so the host has to keep the
+// old descriptor number alive and retarget it: dup2 closes the old interface
+// and points the same number at the new one, which keeps the device wrapper
+// and every blocked read working.
+//
+// A caller of Establish must not close fd afterwards; SetDescriptor owns it.
+func (h *androidHost) SetDescriptor(fd int) error {
+	if fd < 0 {
+		return errors.New("hosttun: invalid VpnService descriptor")
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.closed {
+		return errors.New("hosttun: host is closed")
+	}
+	if fd == h.fd {
+		return nil
+	}
+	if err := unix.Dup2(fd, h.fd); err != nil {
+		return fmt.Errorf("hosttun: dup2 descriptor: %w", err)
+	}
+	if err := unix.Close(fd); err != nil {
+		h.logf("hosttun: closing duplicate descriptor: %v", err)
+	}
+	return nil
 }
 
 // Open is not supported on Android; a VpnService descriptor is required.
@@ -51,6 +82,7 @@ func Open(OpenConfig) (Host, error) {
 
 type androidHost struct {
 	dev   tun.Device
+	fd    int
 	name  string
 	logf  logger.Logf
 	apply AndroidConfigurer
