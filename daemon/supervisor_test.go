@@ -1,4 +1,4 @@
-package main
+package daemon
 
 import (
 	"bytes"
@@ -49,7 +49,7 @@ func (e *lifecycleEngine) SetRouteAll(_ context.Context, enabled bool) error {
 	return nil
 }
 
-func newLifecycleTestSupervisor(t *testing.T, st state.State) *supervisor {
+func newLifecycleTestSupervisor(t *testing.T, st state.State) *Supervisor {
 	t.Helper()
 	dir := t.TempDir()
 	store := state.NewJSONStore(filepath.Join(dir, "state.json"))
@@ -62,7 +62,7 @@ func newLifecycleTestSupervisor(t *testing.T, st state.State) *supervisor {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
-	s := newSupervisor(store, st, nil, daemonConfig{
+	s := NewSupervisor(store, st, nil, Config{
 		Mode: "socks", SocketDir: dir, Stderr: io.Discard,
 	})
 	s.ctx = ctx
@@ -92,7 +92,7 @@ func TestSupervisorRunHonorsPersistedDownState(t *testing.T) {
 	if err := store.Save(st); err != nil {
 		t.Fatal(err)
 	}
-	s := newSupervisor(store, st, nil, daemonConfig{
+	s := NewSupervisor(store, st, nil, Config{
 		Mode: "socks", SOCKSAddr: "127.0.0.1:0", SocketDir: dir, Stderr: io.Discard,
 	})
 	ctx, cancel := context.WithCancel(context.Background())
@@ -262,7 +262,7 @@ func TestDaemonDownPersistsAfterRuntimeStopFailure(t *testing.T) {
 }
 
 func TestDaemonDownRejectsProfileMutations(t *testing.T) {
-	s := &supervisor{st: state.State{Down: true}}
+	s := &Supervisor{st: state.State{Down: true}}
 	tests := []struct {
 		name string
 		run  func() error
@@ -305,8 +305,8 @@ func (h closeErrorHost) Close() error                   { return h.err }
 
 func TestSupervisorCloseReportsHostCleanupError(t *testing.T) {
 	var stderr bytes.Buffer
-	s := &supervisor{
-		cfg:  daemonConfig{Stderr: &stderr},
+	s := &Supervisor{
+		cfg:  Config{Stderr: &stderr},
 		host: closeErrorHost{err: errors.New("route delete failed")},
 	}
 
@@ -414,7 +414,7 @@ func TestSupervisorDNSReplacementDrainsAcrossMultipleUpdates(t *testing.T) {
 	}
 }
 
-func newWarpTestSupervisor(t *testing.T, st state.State) *supervisor {
+func newWarpTestSupervisor(t *testing.T, st state.State) *Supervisor {
 	t.Helper()
 	dir := t.TempDir()
 	store := state.NewJSONStore(filepath.Join(dir, "state.json"))
@@ -423,7 +423,7 @@ func newWarpTestSupervisor(t *testing.T, st state.State) *supervisor {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
-	s := newSupervisor(store, st, nil, daemonConfig{Mode: "tun", SocketDir: dir, Stderr: io.Discard})
+	s := NewSupervisor(store, st, nil, Config{Mode: "tun", SocketDir: dir, Stderr: io.Discard})
 	s.ctx = ctx
 	s.cancel = cancel
 	return s
@@ -457,7 +457,7 @@ func warpTestProfile(t *testing.T, st state.State) state.Profile {
 	return state.Profile{}
 }
 
-func startRunningTestProfile(t *testing.T, s *supervisor, profileID string) *lifecycleEngine {
+func startRunningTestProfile(t *testing.T, s *Supervisor, profileID string) *lifecycleEngine {
 	t.Helper()
 	for _, configured := range s.st.Profiles {
 		if configured.ID != profileID {

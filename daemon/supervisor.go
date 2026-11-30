@@ -1,4 +1,4 @@
-package main
+package daemon
 
 import (
 	"context"
@@ -33,7 +33,7 @@ import (
 	"tailscale.com/types/dnstype"
 )
 
-type daemonConfig struct {
+type Config struct {
 	Mode         string
 	TUNName      string
 	SocketDir    string
@@ -42,13 +42,17 @@ type daemonConfig struct {
 	LogUpload    bool
 	LogUploadURL string
 	Stderr       io.Writer
-	Updater      binaryUpdater
+	Updater      BinaryUpdater
 	Version      string
 	UpdateRoot   string
 	UpdateDelay  func(bool) time.Duration
 	// Interfaces lists host interfaces to detect another connected
 	// Tailscale client. Nil disables the check.
-	Interfaces func() ([]interfaceAddrs, error)
+	Interfaces func() ([]InterfaceAddrs, error)
+	// Host is an already-open TUN device whose routes and addresses the
+	// daemon configures. Nil opens a platform TUN device from TUNName; a
+	// host passed in is closed by its owner, not by the daemon.
+	Host hosttun.Host
 }
 
 type managedProfile struct {
@@ -66,9 +70,9 @@ type runtimeUpdate struct {
 // supervisor is the single owner of desired profile state and live aggregate
 // networking. The HTTP API serializes mutations through mu; watcher callbacks
 // only enqueue observations.
-type supervisor struct {
+type Supervisor struct {
 	store *state.JSONStore
-	cfg   daemonConfig
+	cfg   Config
 
 	mu            sync.Mutex
 	ctx           context.Context
@@ -97,7 +101,7 @@ type supervisor struct {
 	leaseActivity effectiveip.ActivityTracker
 }
 
-func newSupervisor(store *state.JSONStore, st state.State, initial []runtimeProfile, cfg daemonConfig) *supervisor {
+func NewSupervisor(store *state.JSONStore, st state.State, initial []runtimeProfile, cfg Config) *Supervisor {
 	if cfg.Stderr == nil {
 		cfg.Stderr = io.Discard
 	}
@@ -105,7 +109,7 @@ func newSupervisor(store *state.JSONStore, st state.State, initial []runtimeProf
 	for _, rp := range initial {
 		initialByID[rp.State.ID] = rp
 	}
-	s := &supervisor{
+	s := &Supervisor{
 		store:         store,
 		cfg:           cfg,
 		st:            cloneState(st),
@@ -121,7 +125,7 @@ func newSupervisor(store *state.JSONStore, st state.State, initial []runtimeProf
 	return s
 }
 
-func (s *supervisor) Run(ctx context.Context) (retErr error) {
+func (s *Supervisor) Run(ctx context.Context) (retErr error) {
 	s.mu.Lock()
 	s.ctx, s.cancel = context.WithCancel(ctx)
 	s.profileAPIs = newProfileAPIGroup(s.ctx, s.cfg.SocketDir, s.cfg.Stderr)
@@ -203,7 +207,7 @@ func (s *supervisor) Run(ctx context.Context) (retErr error) {
 	}
 }
 
-func (s *supervisor) SetDaemonUp(_ context.Context, up bool) (controlapi.DaemonState, error) {
+func (s *Supervisor) SetDaemonUp(_ context.Context, up bool) (controlapi.DaemonState, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -263,7 +267,7 @@ func (s *supervisor) SetDaemonUp(_ context.Context, up bool) (controlapi.DaemonS
 	return s.daemonStateLocked(), nil
 }
 
-func (s *supervisor) daemonStateLocked() controlapi.DaemonState {
+func (s *Supervisor) daemonStateLocked() controlapi.DaemonState {
 	state := "up"
 	if s.st.Down {
 		state = "down"
@@ -271,19 +275,24 @@ func (s *supervisor) daemonStateLocked() controlapi.DaemonState {
 	return controlapi.DaemonState{State: state}
 }
 
-func (s *supervisor) requireDaemonUpLocked() error {
+func (s *Supervisor) requireDaemonUpLocked() error {
 	if !s.st.Down {
 		return nil
 	}
 	return controlapi.NewError("daemon_down", "tailmix is down; run \"tailmix up\" first")
 }
 
-func (s *supervisor) startAggregateLocked() error {
+func (s *Supervisor) startAggregateLocked() error {
 	switch s.cfg.Mode {
 	case "tun":
-		host, err := hosttun.Open(hosttun.OpenConfig{Name: s.cfg.TUNName, Logf: prefixedLogf(s.cfg.Stderr, "tun")})
-		if err != nil {
-			return err
+		host, owned := s.cfg.Host, false
+		var err error
+		if host == nil {
+			host, err = hosttun.Open(hosttun.OpenConfig{Name: s.cfg.TUNName, Logf: prefixedLogf(s.cfg.Stderr, "tun")})
+			if err != nil {
+				return err
+			}
+			owned = true
 		}
 		s.host = host
 		dnsService, err := tailmixdns.StartService(tailmixdns.ServiceConfig{
@@ -292,7 +301,9 @@ func (s *supervisor) startAggregateLocked() error {
 			Logf:       prefixedLogf(s.cfg.Stderr, "dns"),
 		})
 		if err != nil {
-			_ = host.Close()
+			if owned {
+				_ = host.Close()
+			}
 			s.host = nil
 			return err
 		}
@@ -331,17 +342,17 @@ func (s *supervisor) startAggregateLocked() error {
 }
 
 // A WARP profile needs the Linux tunnel engine of this build.
-var warpPlatformSupported = runtime.GOOS == "linux"
+var warpPlatformSupported = runtime.GOOS == "linux" || runtime.GOOS == "android"
 
 var (
 	errWarpPlatform = errors.New("WARP profiles are supported on Linux only")
 )
 
-func (s *supervisor) startProfileLocked(configured state.Profile, authKey, authKeyEnv string) error {
+func (s *Supervisor) startProfileLocked(configured state.Profile, authKey, authKeyEnv string) error {
 	return s.startProfileLockedWithWireGuardTransition(configured, authKey, authKeyEnv, false)
 }
 
-func (s *supervisor) startProfileLockedWithWireGuardTransition(configured state.Profile, authKey, authKeyEnv string, wireGuardTransition bool) error {
+func (s *Supervisor) startProfileLockedWithWireGuardTransition(configured state.Profile, authKey, authKeyEnv string, wireGuardTransition bool) error {
 	if _, ok := s.runtimes[configured.ID]; ok {
 		return nil
 	}
@@ -453,7 +464,7 @@ func (s *supervisor) startProfileLockedWithWireGuardTransition(configured state.
 	return nil
 }
 
-func (s *supervisor) watchProfile(ctx context.Context, profileID string, engine tailmixprofile.Engine) {
+func (s *Supervisor) watchProfile(ctx context.Context, profileID string, engine tailmixprofile.Engine) {
 	err := engine.WatchUpdates(ctx, func() {
 		select {
 		case s.updates <- runtimeUpdate{profileID: profileID}:
@@ -468,7 +479,7 @@ func (s *supervisor) watchProfile(ctx context.Context, profileID string, engine 
 	}
 }
 
-func (s *supervisor) stopProfileLocked(profileID string) error {
+func (s *Supervisor) stopProfileLocked(profileID string) error {
 	managed, ok := s.runtimes[profileID]
 	if !ok {
 		return nil
@@ -483,7 +494,7 @@ func (s *supervisor) stopProfileLocked(profileID string) error {
 	return errors.Join(apiErr, engineErr)
 }
 
-func (s *supervisor) reconcileLocked() (err error) {
+func (s *Supervisor) reconcileLocked() (err error) {
 	defer func() {
 		if err != nil {
 			s.reconcileErr = err.Error()
@@ -624,7 +635,7 @@ func engineApplyDegraded(engine tailmixprofile.Engine) bool {
 	return ok && reporter.ApplyDegraded()
 }
 
-func (s *supervisor) statusesLocked() []tailmixprofile.Status {
+func (s *Supervisor) statusesLocked() []tailmixprofile.Status {
 	if s.st.Down {
 		return nil
 	}
@@ -656,7 +667,7 @@ func (s *supervisor) statusesLocked() []tailmixprofile.Status {
 	return statuses
 }
 
-func (s *supervisor) setRoutePreferencesLocked() error {
+func (s *Supervisor) setRoutePreferencesLocked() error {
 	for id, managed := range s.runtimes {
 		if managed.status.RouteAll {
 			continue
@@ -677,7 +688,7 @@ func (s *supervisor) setRoutePreferencesLocked() error {
 	return nil
 }
 
-func (s *supervisor) setExitNodePreferencesLocked(statuses []tailmixprofile.Status) error {
+func (s *Supervisor) setExitNodePreferencesLocked(statuses []tailmixprofile.Status) error {
 	current := make(map[string]string, len(statuses))
 	for _, status := range statuses {
 		current[status.ProfileID] = status.ExitNodeID
@@ -715,7 +726,7 @@ func (s *supervisor) setExitNodePreferencesLocked(statuses []tailmixprofile.Stat
 	return nil
 }
 
-func (s *supervisor) configureDNSLocked(cfg tailmixdns.LiveConfig) error {
+func (s *Supervisor) configureDNSLocked(cfg tailmixdns.LiveConfig) error {
 	nextForwarders := make([]*tailmixdns.Forwarder, 0, len(cfg.Routes))
 	names := tailmixdns.NewMagicDNSNames(cfg.Domains, cfg.Records)
 	for i := range cfg.Routes {
@@ -773,7 +784,7 @@ func closeForwarders(forwarders []*tailmixdns.Forwarder) {
 	}
 }
 
-func (s *supervisor) close() error {
+func (s *Supervisor) close() error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	var errs []error
@@ -811,7 +822,7 @@ func (s *supervisor) close() error {
 	return errors.Join(errs...)
 }
 
-func (s *supervisor) nameForIDLocked(profileID string) string {
+func (s *Supervisor) nameForIDLocked(profileID string) string {
 	for _, configured := range s.st.Profiles {
 		if configured.ID == profileID {
 			return profileName(configured)
@@ -858,7 +869,7 @@ func defaultProfileStateDir(storePath, profileID string) string {
 	return filepath.Join(filepath.Dir(storePath), "profiles", profileID)
 }
 
-func (s *supervisor) configuredByNameLocked(name string) (*state.Profile, error) {
+func (s *Supervisor) configuredByNameLocked(name string) (*state.Profile, error) {
 	for i := range s.st.Profiles {
 		if profileName(s.st.Profiles[i]) == name {
 			return &s.st.Profiles[i], nil
@@ -881,7 +892,7 @@ func validProfileName(name string) bool {
 	return true
 }
 
-func (s *supervisor) projectProfileLocked(configured state.Profile) controlapi.Profile {
+func (s *Supervisor) projectProfileLocked(configured state.Profile) controlapi.Profile {
 	kind := configured.Kind
 	if kind == "" {
 		kind = state.ProfileKindTailscale
@@ -989,13 +1000,13 @@ func resolverResourcesForAPI(resolvers []*dnstype.Resolver) []controlapi.DNSReso
 	return out
 }
 
-func (s *supervisor) ListProfiles(_ context.Context, all bool) (controlapi.Profiles, error) {
+func (s *Supervisor) ListProfiles(_ context.Context, all bool) (controlapi.Profiles, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.listProfilesLocked(all), nil
 }
 
-func (s *supervisor) listProfilesLocked(all bool) controlapi.Profiles {
+func (s *Supervisor) listProfilesLocked(all bool) controlapi.Profiles {
 	result := controlapi.Profiles{}
 	for _, configured := range s.st.Profiles {
 		if configured.Removed && !all {
@@ -1007,7 +1018,7 @@ func (s *supervisor) listProfilesLocked(all bool) controlapi.Profiles {
 	return result
 }
 
-func (s *supervisor) GetProfile(_ context.Context, name string) (controlapi.Profile, error) {
+func (s *Supervisor) GetProfile(_ context.Context, name string) (controlapi.Profile, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	configured, err := s.configuredByNameLocked(name)
@@ -1017,7 +1028,7 @@ func (s *supervisor) GetProfile(_ context.Context, name string) (controlapi.Prof
 	return s.projectProfileLocked(*configured), nil
 }
 
-func (s *supervisor) AddProfile(_ context.Context, request controlapi.AddProfileRequest) (controlapi.Profile, error) {
+func (s *Supervisor) AddProfile(_ context.Context, request controlapi.AddProfileRequest) (controlapi.Profile, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if err := s.requireDaemonUpLocked(); err != nil {
@@ -1085,7 +1096,7 @@ func (s *supervisor) AddProfile(_ context.Context, request controlapi.AddProfile
 	return s.projectProfileLocked(configured), nil
 }
 
-func (s *supervisor) PatchProfile(_ context.Context, name string, request controlapi.PatchProfileRequest) (controlapi.Profile, error) {
+func (s *Supervisor) PatchProfile(_ context.Context, name string, request controlapi.PatchProfileRequest) (controlapi.Profile, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if err := s.requireDaemonUpLocked(); err != nil {
@@ -1140,7 +1151,7 @@ func (s *supervisor) PatchProfile(_ context.Context, name string, request contro
 	return s.projectProfileLocked(*configured), nil
 }
 
-func (s *supervisor) SetProfileEnabled(_ context.Context, name string, enabled bool) (controlapi.Profile, error) {
+func (s *Supervisor) SetProfileEnabled(_ context.Context, name string, enabled bool) (controlapi.Profile, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if err := s.requireDaemonUpLocked(); err != nil {
@@ -1180,7 +1191,7 @@ func (s *supervisor) SetProfileEnabled(_ context.Context, name string, enabled b
 	return s.projectProfileLocked(*configured), nil
 }
 
-func (s *supervisor) RestartProfile(_ context.Context, name string) (controlapi.Profile, error) {
+func (s *Supervisor) RestartProfile(_ context.Context, name string) (controlapi.Profile, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if err := s.requireDaemonUpLocked(); err != nil {
@@ -1206,7 +1217,7 @@ func (s *supervisor) RestartProfile(_ context.Context, name string) (controlapi.
 	return s.projectProfileLocked(*configured), nil
 }
 
-func (s *supervisor) RemoveProfile(_ context.Context, name string, purge bool) (controlapi.Profile, error) {
+func (s *Supervisor) RemoveProfile(_ context.Context, name string, purge bool) (controlapi.Profile, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if err := s.requireDaemonUpLocked(); err != nil {
@@ -1257,7 +1268,7 @@ func (s *supervisor) RemoveProfile(_ context.Context, name string, purge bool) (
 	return result, nil
 }
 
-func (s *supervisor) profileHasBindingsLocked(profileID string) bool {
+func (s *Supervisor) profileHasBindingsLocked(profileID string) bool {
 	for _, binding := range s.st.IPRouteBindings {
 		if binding.ProfileID == profileID {
 			return true
@@ -1271,7 +1282,7 @@ func (s *supervisor) profileHasBindingsLocked(profileID string) bool {
 	return false
 }
 
-func (s *supervisor) validatePurgeLocked(configured state.Profile) error {
+func (s *Supervisor) validatePurgeLocked(configured state.Profile) error {
 	target, err := filepath.Abs(configured.StateDir)
 	if err != nil || strings.TrimSpace(configured.StateDir) == "" {
 		return controlapi.NewError("permission_denied", "profile %q has an unsafe state directory", profileName(configured))
@@ -1307,7 +1318,7 @@ func (s *supervisor) validatePurgeLocked(configured state.Profile) error {
 	return nil
 }
 
-func (s *supervisor) validateNewStateDirLocked(raw string) (string, error) {
+func (s *Supervisor) validateNewStateDirLocked(raw string) (string, error) {
 	target, err := filepath.Abs(strings.TrimSpace(raw))
 	if err != nil || strings.TrimSpace(raw) == "" || target == string(filepath.Separator) {
 		return "", controlapi.NewError("permission_denied", "unsafe profile state directory %q", raw)
@@ -1346,4 +1357,4 @@ func deleteProfileLeases(leases []state.EffectiveLease, profileID string) []stat
 	return out
 }
 
-var _ controlapi.Backend = (*supervisor)(nil)
+var _ controlapi.Backend = (*Supervisor)(nil)

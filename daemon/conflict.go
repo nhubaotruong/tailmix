@@ -1,4 +1,4 @@
-package main
+package daemon
 
 import (
 	"fmt"
@@ -15,18 +15,18 @@ var (
 	tailscaleCGNAT = netip.MustParsePrefix("100.64.0.0/10")
 )
 
-type interfaceAddrs struct {
+type InterfaceAddrs struct {
 	Name  string
 	Addrs []netip.Prefix
 }
 
 // systemInterfaces lists the host's interfaces and their addresses.
-func systemInterfaces() ([]interfaceAddrs, error) {
+func systemInterfaces() ([]InterfaceAddrs, error) {
 	ifaces, err := net.Interfaces()
 	if err != nil {
 		return nil, err
 	}
-	var out []interfaceAddrs
+	var out []InterfaceAddrs
 	for _, iface := range ifaces {
 		if iface.Flags&net.FlagUp == 0 {
 			continue
@@ -35,7 +35,7 @@ func systemInterfaces() ([]interfaceAddrs, error) {
 		if err != nil {
 			continue
 		}
-		entry := interfaceAddrs{Name: iface.Name}
+		entry := InterfaceAddrs{Name: iface.Name}
 		for _, addr := range addrs {
 			if prefix, err := netip.ParsePrefix(addr.String()); err == nil {
 				entry.Addrs = append(entry.Addrs, prefix)
@@ -50,7 +50,7 @@ func systemInterfaces() ([]interfaceAddrs, error) {
 // TUN, that hold a Tailscale node address. Such an interface means another
 // Tailscale client (tailscaled or the Tailscale app) is connected and
 // competing with tailmix for routes and DNS.
-func otherTailscaleInterfaces(own string, ifaces []interfaceAddrs) []string {
+func otherTailscaleInterfaces(own string, ifaces []InterfaceAddrs) []string {
 	var names []string
 	for _, iface := range ifaces {
 		if iface.Name == own {
@@ -73,7 +73,7 @@ func isTailscaleNodeAddr(prefix netip.Prefix) bool {
 
 // tailscaleConflictWarnings reports another connected Tailscale client. It
 // names only the interface, never its addresses.
-func tailscaleConflictWarnings(own string, list func() ([]interfaceAddrs, error)) []string {
+func tailscaleConflictWarnings(own string, list func() ([]InterfaceAddrs, error)) []string {
 	if list == nil {
 		return nil
 	}

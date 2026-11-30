@@ -1,4 +1,4 @@
-package main
+package daemon
 
 import (
 	"context"
@@ -11,7 +11,7 @@ import (
 
 func TestOtherTailscaleInterfaces(t *testing.T) {
 	p := netip.MustParsePrefix
-	ifaces := []interfaceAddrs{
+	ifaces := []InterfaceAddrs{
 		{Name: "lo", Addrs: []netip.Prefix{p("127.0.0.1/8")}},
 		{Name: "eth0", Addrs: []netip.Prefix{p("192.0.2.10/24")}},
 		// A carrier CGNAT uplink is not a Tailscale node address.
@@ -30,18 +30,18 @@ func TestStatusWarnsWhileAnotherTailscaleClientIsConnected(t *testing.T) {
 	p := netip.MustParsePrefix
 	for _, tc := range []struct {
 		name   string
-		ifaces []interfaceAddrs
+		ifaces []InterfaceAddrs
 		err    error
 		warn   bool
 	}{
-		{name: "tailscaled connected", ifaces: []interfaceAddrs{{Name: "tailscale0", Addrs: []netip.Prefix{p("100.101.102.103/32")}}}, warn: true},
-		{name: "tailscaled disconnected", ifaces: []interfaceAddrs{{Name: "tailscale0"}}},
-		{name: "carrier CGNAT uplink", ifaces: []interfaceAddrs{{Name: "wwan0", Addrs: []netip.Prefix{p("100.70.1.2/10")}}}},
+		{name: "tailscaled connected", ifaces: []InterfaceAddrs{{Name: "tailscale0", Addrs: []netip.Prefix{p("100.101.102.103/32")}}}, warn: true},
+		{name: "tailscaled disconnected", ifaces: []InterfaceAddrs{{Name: "tailscale0"}}},
+		{name: "carrier CGNAT uplink", ifaces: []InterfaceAddrs{{Name: "wwan0", Addrs: []netip.Prefix{p("100.70.1.2/10")}}}},
 		{name: "interfaces unreadable", err: errors.New("boom")},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			s := &supervisor{ctx: context.Background(), lastErrors: map[string]string{}}
-			s.cfg.Interfaces = func() ([]interfaceAddrs, error) { return tc.ifaces, tc.err }
+			s := &Supervisor{ctx: context.Background(), lastErrors: map[string]string{}}
+			s.cfg.Interfaces = func() ([]InterfaceAddrs, error) { return tc.ifaces, tc.err }
 			got, err := s.Status(context.Background())
 			if err != nil {
 				t.Fatal(err)

@@ -1,6 +1,6 @@
-//go:build (linux || darwin || freebsd || openbsd || plan9) && !ts_omit_ssh
+//go:build ((linux && !android) || (darwin && !ios) || freebsd || openbsd || plan9) && !ts_omit_ssh
 
-package main
+package daemon
 
 import (
 	"testing"

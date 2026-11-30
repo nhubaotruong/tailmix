@@ -1,4 +1,4 @@
-package main
+package daemon
 
 import (
 	"context"
@@ -50,7 +50,7 @@ func TestWireGuardProfileProjectsStableEffectiveAddresses(t *testing.T) {
 		StateDir: t.TempDir(), WireGuard: &config,
 		WireGuardSecretFile: "wireguard-secrets-unavailable.json",
 	}
-	s := &supervisor{
+	s := &Supervisor{
 		st: state.State{
 			Profiles: []state.Profile{configured},
 			Leases: []state.EffectiveLease{{
@@ -307,7 +307,7 @@ func TestWireGuardShieldsUpRejectsNonWireGuardProfile(t *testing.T) {
 func TestWireGuardProfileProjectsFilterStatus(t *testing.T) {
 	configured := wireGuardFilterTestProfile(t)
 	configured.WireGuardShieldsUp = true
-	s := &supervisor{
+	s := &Supervisor{
 		st:       state.State{Profiles: []state.Profile{configured}},
 		runtimes: map[string]*managedProfile{},
 	}

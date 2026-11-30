@@ -1,4 +1,4 @@
-package main
+package daemon
 
 import (
 	"context"
@@ -172,7 +172,7 @@ func TestSupervisorStartsControlWithExhaustedPool(t *testing.T) {
 	if err := store.Save(st); err != nil {
 		t.Fatal(err)
 	}
-	s := newSupervisor(store, st, nil, daemonConfig{
+	s := NewSupervisor(store, st, nil, Config{
 		Mode: "socks", SOCKSAddr: "127.0.0.1:0", SocketDir: dir, Stderr: io.Discard,
 	})
 	status := retentionTestStatus()

@@ -1,4 +1,4 @@
-package main
+package daemon
 
 import (
 	"context"
@@ -22,7 +22,7 @@ func wireGuardApplyDegradedMessage(err error) string {
 	return fmt.Sprintf("WireGuard apply left the profile fail-closed; runtime may differ from saved desired state: %v; reapply or restart to retry", err)
 }
 
-func (s *supervisor) ApplyWireGuard(_ context.Context, requested wireguardcfg.Config, supplied wireguardcfg.Secrets) (controlapi.WireGuardProfile, error) {
+func (s *Supervisor) ApplyWireGuard(_ context.Context, requested wireguardcfg.Config, supplied wireguardcfg.Secrets) (controlapi.WireGuardProfile, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if err := s.requireDaemonUpLocked(); err != nil {
@@ -184,7 +184,7 @@ func (s *supervisor) ApplyWireGuard(_ context.Context, requested wireguardcfg.Co
 	return s.wireGuardProfileLocked(*configured)
 }
 
-func (s *supervisor) WireGuardProfile(_ context.Context, name string) (controlapi.WireGuardProfile, error) {
+func (s *Supervisor) WireGuardProfile(_ context.Context, name string) (controlapi.WireGuardProfile, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	configured, err := s.configuredByNameLocked(strings.TrimSpace(name))
@@ -197,7 +197,7 @@ func (s *supervisor) WireGuardProfile(_ context.Context, name string) (controlap
 	return s.wireGuardProfileLocked(*configured)
 }
 
-func (s *supervisor) SetWireGuardShieldsUp(_ context.Context, name string, enabled bool) (controlapi.WireGuardProfile, error) {
+func (s *Supervisor) SetWireGuardShieldsUp(_ context.Context, name string, enabled bool) (controlapi.WireGuardProfile, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -263,7 +263,7 @@ func (s *supervisor) SetWireGuardShieldsUp(_ context.Context, name string, enabl
 	return s.wireGuardProfileLocked(*configured)
 }
 
-func (s *supervisor) wireGuardProfileLocked(configured state.Profile) (controlapi.WireGuardProfile, error) {
+func (s *Supervisor) wireGuardProfileLocked(configured state.Profile) (controlapi.WireGuardProfile, error) {
 	config := configured.WireGuard
 	if config == nil {
 		return controlapi.WireGuardProfile{}, controlapi.NewError("invalid_state", "WireGuard profile has no configuration")

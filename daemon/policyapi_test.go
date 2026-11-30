@@ -1,4 +1,4 @@
-package main
+package daemon
 
 import (
 	"context"
@@ -57,10 +57,10 @@ func testPolicyState() state.State {
 }
 
 func TestApplyIPPatchPersistsStableProfileIDAndRequiresReplace(t *testing.T) {
-	supervisor := &supervisor{}
+	Supervisor := &Supervisor{}
 	st := testPolicyState()
 	prefix := netip.MustParsePrefix("10.20.3.4/16")
-	err := supervisor.applyIPPatchLocked(&st, controlapi.PatchIPRoutesRequest{
+	err := Supervisor.applyIPPatchLocked(&st, controlapi.PatchIPRoutesRequest{
 		Bind: []controlapi.IPRouteMutation{{Prefix: prefix, ProfileName: "work"}},
 	})
 	if err != nil {
@@ -71,13 +71,13 @@ func TestApplyIPPatchPersistsStableProfileIDAndRequiresReplace(t *testing.T) {
 		st.IPRouteBindings[0].ProfileID != "p_work" {
 		t.Fatalf("bindings = %+v", st.IPRouteBindings)
 	}
-	err = supervisor.applyIPPatchLocked(&st, controlapi.PatchIPRoutesRequest{
+	err = Supervisor.applyIPPatchLocked(&st, controlapi.PatchIPRoutesRequest{
 		Bind: []controlapi.IPRouteMutation{{Prefix: prefix, ProfileName: "lab"}},
 	})
 	if apiErr, ok := err.(*controlapi.Error); !ok || apiErr.Code != "route_binding_conflict" {
 		t.Fatalf("conflict error = %#v", err)
 	}
-	err = supervisor.applyIPPatchLocked(&st, controlapi.PatchIPRoutesRequest{
+	err = Supervisor.applyIPPatchLocked(&st, controlapi.PatchIPRoutesRequest{
 		Replace: true,
 		Bind:    []controlapi.IPRouteMutation{{Prefix: prefix, ProfileName: "lab"}},
 	})
@@ -87,9 +87,9 @@ func TestApplyIPPatchPersistsStableProfileIDAndRequiresReplace(t *testing.T) {
 }
 
 func TestApplyDNSPatchUsesDNSNameCanonicalization(t *testing.T) {
-	supervisor := &supervisor{}
+	Supervisor := &Supervisor{}
 	st := testPolicyState()
-	err := supervisor.applyDNSPatchLocked(&st, controlapi.PatchDNSRoutesRequest{
+	err := Supervisor.applyDNSPatchLocked(&st, controlapi.PatchDNSRoutesRequest{
 		Bind: []controlapi.DNSRouteMutation{{
 			Domain: "_Service._TCP.Corp.Example.", ProfileName: "work",
 		}},
@@ -106,7 +106,7 @@ func TestApplyDNSPatchUsesDNSNameCanonicalization(t *testing.T) {
 	if !st.Profiles[0].AcceptAllDNSRoutes && !st.Profiles[1].AcceptAllDNSRoutes {
 		t.Fatal("accept-all DNS policy was not set")
 	}
-	err = supervisor.applyDNSPatchLocked(&st, controlapi.PatchDNSRoutesRequest{
+	err = Supervisor.applyDNSPatchLocked(&st, controlapi.PatchDNSRoutesRequest{
 		Bind: []controlapi.DNSRouteMutation{{Domain: "bad..example", ProfileName: "work"}},
 	})
 	if apiErr, ok := err.(*controlapi.Error); !ok || apiErr.Code != "invalid_dns_name" {
@@ -139,7 +139,7 @@ func TestSelectExitNodePeerAcceptsProfileScopedSelectors(t *testing.T) {
 
 func TestExitNodeResourceReportsSelectedState(t *testing.T) {
 	exitIP := netip.MustParseAddr("100.64.0.20")
-	s := &supervisor{st: testPolicyState()}
+	s := &Supervisor{st: testPolicyState()}
 	s.st.ExitNode = &state.ExitNode{ProfileID: "p_work", NodeID: "node-id", PeerIP: exitIP}
 	status := tailmixprofile.Status{
 		ProfileID: "p_work", BackendState: "Running", ExitNodeID: "node-id",
@@ -194,7 +194,7 @@ func TestStatusReportsSelectedPolicyWithoutAvailableChoices(t *testing.T) {
 	st.Profiles[0].AcceptAllRoutes = true
 	st.SearchDomains = []string{"work.example"}
 	st.ExitNode = &state.ExitNode{ProfileID: "p_work", NodeID: "exit-node", PeerIP: exitIP}
-	s := &supervisor{
+	s := &Supervisor{
 		ctx: context.Background(), st: st,
 		runtimes: map[string]*managedProfile{
 			"p_work": {
@@ -238,7 +238,7 @@ func TestExitNodePreferenceReconciliationSelectsOnlyOneProfile(t *testing.T) {
 	lab := &exitPreferenceEngine{status: tailmixprofile.Status{
 		ProfileID: "p_lab", BackendState: "Running", ExitNodeID: "stale-node",
 	}}
-	s := &supervisor{
+	s := &Supervisor{
 		ctx: context.Background(),
 		st:  testPolicyState(),
 		runtimes: map[string]*managedProfile{
@@ -272,7 +272,7 @@ func TestRouteAllIsAlwaysEnabled(t *testing.T) {
 	work := &exitPreferenceEngine{status: tailmixprofile.Status{
 		ProfileID: "p_work", BackendState: "Running",
 	}}
-	s := &supervisor{
+	s := &Supervisor{
 		ctx: context.Background(),
 		st:  testPolicyState(),
 		runtimes: map[string]*managedProfile{
@@ -316,7 +316,7 @@ func exitNodeTestState() state.State {
 	return st
 }
 
-func exitNodeTestProfile(t *testing.T, s *supervisor, id string) state.Profile {
+func exitNodeTestProfile(t *testing.T, s *Supervisor, id string) state.Profile {
 	t.Helper()
 	for _, configured := range s.st.Profiles {
 		if configured.ID == id {
