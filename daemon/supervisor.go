@@ -90,6 +90,7 @@ type Supervisor struct {
 	control       *controlServer
 	host          hosttun.Host
 	mux           *tunmux.Mux
+	publishedTUN  packetmap.Table
 	dnsService    tailmixdns.Service
 	dnsForwarders tailmixdns.Forwarders
 	// planner derives the network outputs; planPending holds outputs whose
@@ -566,6 +567,7 @@ func (s *Supervisor) applyPlanLocked(statuses []tailmixprofile.Status) error {
 		if err := s.host.Configure(plan.HostConfig); err != nil {
 			return fmt.Errorf("configure aggregate TUN: %w", err)
 		}
+		s.publishedTUN = plan.Table
 		s.planPending.Mapping = false
 	}
 	if changes.DNS {
