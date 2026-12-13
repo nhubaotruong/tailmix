@@ -87,7 +87,7 @@ func testWarpEngine(t *testing.T) *WarpEngine {
 		Alias:     "warp",
 		Config:    cfg,
 		Secrets:   secrets,
-		Tun:       tunmux.NewChanTUN("warp-test"),
+		Tun:       tunmux.NewChanTUN("warp-test", 1),
 	})
 }
 

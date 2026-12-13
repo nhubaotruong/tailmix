@@ -378,6 +378,15 @@ var (
 	errWarpPlatform = errors.New("WARP profiles are supported on Linux only")
 )
 
+// profileTUNQueuesLocked returns the queue count for a new profile TUN: one
+// per host TUN queue, so the profile engine reads them in parallel.
+func (s *Supervisor) profileTUNQueuesLocked() int {
+	if s.mux == nil {
+		return 1
+	}
+	return s.mux.HostQueues()
+}
+
 func (s *Supervisor) startProfileLocked(configured state.Profile, authKey, authKeyEnv string) error {
 	return s.startProfileLockedWithWireGuardTransition(configured, authKey, authKeyEnv, false)
 }
@@ -390,7 +399,7 @@ func (s *Supervisor) startProfileLockedWithWireGuardTransition(configured state.
 	rp := runtimeProfile{State: configured, AuthKeyEnv: authKeyEnv}
 	var profileTUN *tunmux.ChanTUN
 	if s.cfg.Mode == "tun" {
-		profileTUN = tunmux.NewChanTUN("tailmix-" + dnsLabel(configured.ID))
+		profileTUN = tunmux.NewChanTUN("tailmix-"+dnsLabel(configured.ID), s.profileTUNQueuesLocked())
 		rp.Tun = profileTUN
 	}
 	switch configured.Kind {

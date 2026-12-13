@@ -319,7 +319,7 @@ func TestMaintainTunnelUsesCallerDialer(t *testing.T) {
 // A packet written to the adapter must reach the ChanTUN channel, and a packet
 // injected into the ChanTUN must come back out of the adapter.
 func TestDeviceAdapterRoundTrip(t *testing.T) {
-	chanTUN := tunmux.NewChanTUN("warp-test")
+	chanTUN := tunmux.NewChanTUN("warp-test", 1)
 	defer chanTUN.Close()
 
 	adapter := NewDeviceAdapter(chanTUN, 1280)
@@ -340,7 +340,7 @@ func TestDeviceAdapterRoundTrip(t *testing.T) {
 	}
 
 	inbound := []byte{0x60, 0x00, 0x00, 0x00, 0x07}
-	if !chanTUN.TryInjectOutbound(inbound) {
+	if !chanTUN.TryInjectOutbound(0, inbound) {
 		t.Fatal("ChanTUN rejected the injected packet")
 	}
 	buf := make([]byte, 1280)

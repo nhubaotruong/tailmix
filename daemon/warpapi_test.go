@@ -163,7 +163,7 @@ func TestWarpApplyRegistersNewProfileAndStartsIt(t *testing.T) {
 	s := newLifecycleTestSupervisor(t, warpApplyTestState())
 	s.cfg.Mode = "tun"
 	s.dnsService = &warpApplyDNSService{}
-	hostDevice := tunmux.NewChanTUN("warp-apply-host")
+	hostDevice := tunmux.NewChanTUN("warp-apply-host", 1)
 	s.host = &wireGuardApplyFailHost{device: hostDevice}
 	s.mux = tunmux.NewMux(hostDevice, nil, nil, nil)
 	stubWarpEnroll(t, func(deviceName, teamToken string) (warpcfg.Config, warpcfg.Secrets, error) {
