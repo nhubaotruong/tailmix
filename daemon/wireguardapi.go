@@ -12,6 +12,7 @@ import (
 
 	"github.com/nhubaotruong/tailmix/controlapi"
 	"github.com/nhubaotruong/tailmix/effectiveip"
+	"github.com/nhubaotruong/tailmix/networkplan"
 	tailmixprofile "github.com/nhubaotruong/tailmix/profile"
 	"github.com/nhubaotruong/tailmix/state"
 	"github.com/nhubaotruong/tailmix/wireguardcfg"
@@ -40,8 +41,8 @@ func (s *Supervisor) ApplyWireGuard(_ context.Context, requested wireguardcfg.Co
 		return controlapi.WireGuardProfile{}, controlapi.NewError("invalid_request", "%v", err)
 	}
 
-	before := cloneState(s.st)
-	next := cloneState(s.st)
+	before := state.Clone(s.st)
+	next := state.Clone(s.st)
 	configured, findErr := profileByName(&next, config.Name)
 	create := findErr != nil
 	var oldSecrets wireguardcfg.Secrets
@@ -239,7 +240,7 @@ func (s *Supervisor) SetWireGuardShieldsUp(_ context.Context, name string, enabl
 		}
 	}
 
-	next := cloneState(s.st)
+	next := state.Clone(s.st)
 	nextConfigured := profileByID(&next, configured.ID)
 	nextConfigured.WireGuardShieldsUp = enabled
 	if err := s.store.Save(next); err != nil {
@@ -308,7 +309,7 @@ func (s *Supervisor) wireGuardProfileLocked(configured state.Profile) (controlap
 		statusByName[peer.NodeID] = peer
 	}
 	leaseByKey := make(map[effectiveip.NodeKey]netip.Addr, len(s.st.Leases))
-	for _, lease := range leasesFromState(s.st.Leases) {
+	for _, lease := range networkplan.LeasesFromState(s.st.Leases) {
 		leaseByKey[lease.NodeKey] = lease.EffectiveIP
 	}
 	for _, peer := range config.Peers {

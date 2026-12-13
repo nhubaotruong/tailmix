@@ -16,6 +16,7 @@ import (
 	"testing"
 
 	"github.com/nhubaotruong/tailmix/controlapi"
+	tailmixdns "github.com/nhubaotruong/tailmix/dns"
 	"github.com/nhubaotruong/tailmix/state"
 	"github.com/nhubaotruong/tailmix/tunmux"
 	"github.com/nhubaotruong/tailmix/warpcfg"
@@ -151,11 +152,17 @@ func TestWarpApplyRefusesUnsupportedPlatformBeforeWriting(t *testing.T) {
 	}
 }
 
+type warpApplyDNSService struct {
+	tailmixdns.Service
+}
+
+func (*warpApplyDNSService) ConfigureFull(tailmixdns.LiveConfig) error { return nil }
+
 func TestWarpApplyRegistersNewProfileAndStartsIt(t *testing.T) {
 	config, secrets := warpApplyTestConfig(t)
 	s := newLifecycleTestSupervisor(t, warpApplyTestState())
 	s.cfg.Mode = "tun"
-	s.dnsService = &lifecycleDNSService{}
+	s.dnsService = &warpApplyDNSService{}
 	hostDevice := tunmux.NewChanTUN("warp-apply-host")
 	s.host = &wireGuardApplyFailHost{device: hostDevice}
 	s.mux = tunmux.NewMux(hostDevice, nil, nil, nil)

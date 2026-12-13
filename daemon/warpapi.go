@@ -39,7 +39,7 @@ func (s *Supervisor) ApplyWarp(_ context.Context, request controlapi.ApplyWarpRe
 		return controlapi.WarpProfile{}, controlapi.NewError("unsupported_mode", "WARP profiles require TUN mode")
 	}
 	name := strings.TrimSpace(request.Name)
-	if !validProfileName(name) {
+	if !state.ValidProfileName(name) {
 		return controlapi.WarpProfile{}, controlapi.NewError("invalid_request", "invalid profile name %q", request.Name)
 	}
 
@@ -83,8 +83,8 @@ func (s *Supervisor) ApplyWarp(_ context.Context, request controlapi.ApplyWarpRe
 	}
 	config.CredentialsGeneration = generation
 
-	before := cloneState(s.st)
-	next := cloneState(s.st)
+	before := state.Clone(s.st)
+	next := state.Clone(s.st)
 	configured, findErr := profileByName(&next, name)
 	create := findErr != nil
 	if create {

@@ -334,6 +334,7 @@ func TestSetExitNodeSelectsWarpProfileWithoutPeer(t *testing.T) {
 	warp := exitNodeTestProfile(t, s, "p_warp")
 	workEngine := &exitPreferenceEngine{status: tailmixprofile.Status{
 		ProfileID: "p_work", Alias: "work", BackendState: "Running",
+		SelfIPs: []netip.Addr{netip.MustParseAddr("100.64.0.10")},
 		Peers: []tailmixprofile.PeerStatus{{
 			NodeID: "node-work-exit", DNSName: "gateway.example.ts.net.",
 			TailscaleIPs:   []netip.Addr{netip.MustParseAddr("100.64.0.20")},
