@@ -16,6 +16,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/nhubaotruong/tailmix/controlapi"
@@ -37,11 +38,9 @@ import (
 
 // Config configures a Supervisor.
 type Config struct {
-	Mode      string
-	TUNName   string
-	SocketDir string
-	// Operators may manage the daemon without root. Nil allows only root.
-	Operators    *operator.Set
+	Mode         string
+	TUNName      string
+	SocketDir    string
 	SOCKSAddr    string
 	Verbose      bool
 	LogUpload    bool
@@ -108,6 +107,10 @@ type Supervisor struct {
 	updateRestart  chan updateRestart
 
 	leaseActivity effectiveip.ActivityTracker
+
+	// operators may manage tailmixd without root. It mirrors st.Operators and
+	// is read for every new control and profile LocalAPI connection.
+	operators atomic.Pointer[operator.Set]
 }
 
 func NewSupervisor(store *state.JSONStore, st state.State, initial []runtimeProfile, cfg Config) *Supervisor {
@@ -131,13 +134,14 @@ func NewSupervisor(store *state.JSONStore, st state.State, initial []runtimeProf
 		updateRestart: make(chan updateRestart, 1),
 	}
 	s.leaseActivity.SetLeases(networkplan.LeasesFromState(st.Leases))
+	s.loadOperators(s.st)
 	return s
 }
 
 func (s *Supervisor) Run(ctx context.Context) (retErr error) {
 	s.mu.Lock()
 	s.ctx, s.cancel = context.WithCancel(ctx)
-	s.profileAPIs = newProfileAPIGroup(s.ctx, s.cfg.SocketDir, s.cfg.Operators, s.cfg.Stderr)
+	s.profileAPIs = newProfileAPIGroup(s.ctx, s.cfg.SocketDir, &s.operators, s.cfg.Stderr)
 	if err := s.startAggregateLocked(); err != nil {
 		s.mu.Unlock()
 		return errors.Join(err, s.close())
@@ -161,7 +165,7 @@ func (s *Supervisor) Run(ctx context.Context) (retErr error) {
 		// retry after absent leases finish their grace period.
 		fmt.Fprintln(s.cfg.Stderr, "effective IP pool exhausted; waiting for a reconciliation retry")
 	}
-	control, err := startControlServer(s.ctx, s.cfg.SocketDir, s.cfg.Operators, s)
+	control, err := startControlServer(s.ctx, s.cfg.SocketDir, &s.operators, s)
 	if err != nil {
 		s.mu.Unlock()
 		return errors.Join(err, s.close())

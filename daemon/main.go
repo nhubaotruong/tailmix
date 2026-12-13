@@ -14,7 +14,6 @@ import (
 
 	"github.com/nhubaotruong/tailmix/hosttun"
 	"github.com/nhubaotruong/tailmix/networkplan"
-	"github.com/nhubaotruong/tailmix/operator"
 	tailmixprofile "github.com/nhubaotruong/tailmix/profile"
 	"github.com/nhubaotruong/tailmix/profilesocket"
 	"github.com/nhubaotruong/tailmix/state"
@@ -29,15 +28,6 @@ type profileSpec struct {
 	Dir            string
 	MagicDNSSuffix string
 	AuthKeyEnv     string
-}
-
-type operatorFlag []string
-
-func (f *operatorFlag) String() string { return strings.Join(*f, ",") }
-
-func (f *operatorFlag) Set(raw string) error {
-	*f = append(*f, raw)
-	return nil
 }
 
 type profileFlag []profileSpec
@@ -90,7 +80,6 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer, opts Opti
 
 func run(ctx context.Context, args []string, stdout, stderr io.Writer, opts Options) error {
 	var profiles profileFlag
-	var operators operatorFlag
 	fs := flag.NewFlagSet("tailmixd", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	statePath := fs.String("state", defaultStatePath(), "path to tailmix daemon state")
@@ -106,7 +95,6 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, opts Opti
 	updateRoot := fs.String("update-root", installedUpdateRoot(os.Args[0]), "root of a direct installation eligible for automatic updates")
 	autoUpdate := fs.Bool("auto-update", true, "automatically install stable tailmix updates")
 	showVersion := fs.Bool("version", false, "print version and exit")
-	fs.Var(&operators, "operator", "user allowed to manage tailmix without root; repeatable: NAME, uid:N, gid:N or group:NAME")
 	registerProfileFlags(fs, &profiles)
 	if err := fs.Parse(args); err != nil {
 		return err
@@ -135,10 +123,6 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, opts Opti
 	}
 	if fs.NArg() != 0 {
 		return fmt.Errorf("unexpected positional arguments: %s", strings.Join(fs.Args(), " "))
-	}
-	operatorSet, err := operator.Parse(operators)
-	if err != nil {
-		return err
 	}
 
 	store := state.NewJSONStore(*statePath)
@@ -175,7 +159,6 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, opts Opti
 		Mode:         *mode,
 		TUNName:      *tunName,
 		SocketDir:    *socketDir,
-		Operators:    operatorSet,
 		SOCKSAddr:    *socksAddr,
 		Verbose:      *verbose,
 		LogUpload:    *logUpload,

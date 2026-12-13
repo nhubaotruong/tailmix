@@ -76,6 +76,18 @@ func Normalize(st *State) {
 	}
 	st.SearchDomains = slices.Clip(search)
 
+	operators := st.Operators[:0]
+	seenOperators := map[string]bool{}
+	for _, raw := range st.Operators {
+		spec := strings.TrimSpace(raw)
+		if spec == "" || seenOperators[spec] {
+			continue
+		}
+		seenOperators[spec] = true
+		operators = append(operators, spec)
+	}
+	st.Operators = slices.Clip(operators)
+
 	if st.ExitNode != nil && !validExitNode(st) {
 		st.ExitNode = nil
 	}
