@@ -106,6 +106,9 @@ type Supervisor struct {
 	updateMu       sync.Mutex
 	updateWake     chan struct{}
 	updateRestart  chan updateRestart
+	eventRevision  uint64
+	eventChanged   chan struct{}
+	eventDigest    [32]byte
 
 	leaseActivity effectiveip.ActivityTracker
 
@@ -201,19 +204,7 @@ func (s *Supervisor) Run(ctx context.Context) (retErr error) {
 			}
 		case update := <-s.updates:
 			s.mu.Lock()
-			if update.err != nil {
-				s.lastErrors[update.profileID] = update.err.Error()
-				fmt.Fprintf(s.cfg.Stderr, "profile %s watcher: %v\n", s.nameForIDLocked(update.profileID), update.err)
-			} else if managed, ok := s.runtimes[update.profileID]; ok {
-				if err := s.reconcileLocked(); err != nil {
-					if engineApplyDegraded(managed.runtime.Engine) {
-						s.lastErrors[update.profileID] = wireGuardApplyDegradedMessage(err)
-					} else {
-						s.lastErrors[update.profileID] = err.Error()
-					}
-					fmt.Fprintf(s.cfg.Stderr, "profile %s reconcile: %v\n", s.nameForIDLocked(update.profileID), err)
-				}
-			}
+			s.observeRuntimeUpdateLocked(update)
 			s.mu.Unlock()
 		case restart := <-s.updateRestart:
 			return &restart
@@ -221,9 +212,34 @@ func (s *Supervisor) Run(ctx context.Context) (retErr error) {
 	}
 }
 
+func (s *Supervisor) observeRuntimeUpdateLocked(update runtimeUpdate) {
+	revision := s.eventRevision
+	if update.err != nil {
+		s.lastErrors[update.profileID] = update.err.Error()
+		fmt.Fprintf(s.cfg.Stderr, "profile %s watcher: %v\n", s.nameForIDLocked(update.profileID), update.err)
+	} else if managed, ok := s.runtimes[update.profileID]; ok {
+		if err := s.reconcileLocked(); err != nil {
+			if engineApplyDegraded(managed.runtime.Engine) {
+				s.lastErrors[update.profileID] = wireGuardApplyDegradedMessage(err)
+			} else {
+				s.lastErrors[update.profileID] = err.Error()
+			}
+			fmt.Fprintf(s.cfg.Stderr, "profile %s reconcile: %v\n", s.nameForIDLocked(update.profileID), err)
+		}
+	}
+	s.publishEventsLocked()
+	// An engine notification is authoritative even when our aggregate
+	// projection is unchanged. Other read endpoints may expose fields that
+	// are not represented in the cached profile status.
+	if update.err == nil && s.eventRevision == revision {
+		s.invalidateEventsLocked()
+	}
+}
+
 func (s *Supervisor) SetDaemonUp(_ context.Context, up bool) (controlapi.DaemonState, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	defer s.publishEventsLocked()
 
 	wantDown := !up
 	if s.st.Down != wantDown {
@@ -479,16 +495,30 @@ func (s *Supervisor) startProfileLockedWithWireGuardTransition(configured state.
 }
 
 func (s *Supervisor) watchProfile(ctx context.Context, profileID string, engine tailmixprofile.Engine) {
-	err := engine.WatchUpdates(ctx, func() {
-		select {
-		case s.updates <- runtimeUpdate{profileID: profileID}:
-		default:
+	for {
+		err := engine.WatchUpdates(ctx, func() {
+			select {
+			case s.updates <- runtimeUpdate{profileID: profileID}:
+			case <-ctx.Done():
+			}
+		})
+		if err == nil || ctx.Err() != nil {
+			return
 		}
-	})
-	if err != nil && ctx.Err() == nil {
 		select {
 		case s.updates <- runtimeUpdate{profileID: profileID, err: err}:
-		case <-s.ctx.Done():
+		case <-ctx.Done():
+			return
+		}
+		// Reconnect the event source after failure. This retries only the
+		// watch, never periodic status reads; its initial event refreshes
+		// anything that changed while disconnected.
+		timer := time.NewTimer(time.Second)
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+			return
+		case <-timer.C:
 		}
 	}
 }
@@ -509,6 +539,7 @@ func (s *Supervisor) stopProfileLocked(profileID string) error {
 }
 
 func (s *Supervisor) reconcileLocked() (err error) {
+	defer s.publishEventsLocked()
 	defer func() {
 		if err != nil {
 			s.reconcileErr = err.Error()
@@ -919,6 +950,7 @@ func (s *Supervisor) GetProfile(_ context.Context, name string) (controlapi.Prof
 func (s *Supervisor) AddProfile(_ context.Context, request controlapi.AddProfileRequest) (controlapi.Profile, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	defer s.publishEventsLocked()
 	if err := s.requireDaemonUpLocked(); err != nil {
 		return controlapi.Profile{}, err
 	}
@@ -987,6 +1019,7 @@ func (s *Supervisor) AddProfile(_ context.Context, request controlapi.AddProfile
 func (s *Supervisor) PatchProfile(_ context.Context, name string, request controlapi.PatchProfileRequest) (controlapi.Profile, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	defer s.publishEventsLocked()
 	if err := s.requireDaemonUpLocked(); err != nil {
 		return controlapi.Profile{}, err
 	}
@@ -1042,6 +1075,7 @@ func (s *Supervisor) PatchProfile(_ context.Context, name string, request contro
 func (s *Supervisor) SetProfileEnabled(_ context.Context, name string, enabled bool) (controlapi.Profile, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	defer s.publishEventsLocked()
 	if err := s.requireDaemonUpLocked(); err != nil {
 		return controlapi.Profile{}, err
 	}
@@ -1082,6 +1116,7 @@ func (s *Supervisor) SetProfileEnabled(_ context.Context, name string, enabled b
 func (s *Supervisor) RestartProfile(_ context.Context, name string) (controlapi.Profile, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	defer s.publishEventsLocked()
 	if err := s.requireDaemonUpLocked(); err != nil {
 		return controlapi.Profile{}, err
 	}
@@ -1108,6 +1143,7 @@ func (s *Supervisor) RestartProfile(_ context.Context, name string) (controlapi.
 func (s *Supervisor) RemoveProfile(_ context.Context, name string, purge bool) (controlapi.Profile, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	defer s.publishEventsLocked()
 	if err := s.requireDaemonUpLocked(); err != nil {
 		return controlapi.Profile{}, err
 	}
